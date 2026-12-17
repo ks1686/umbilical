@@ -29,11 +29,26 @@ These overrides are a path or an id, not the key bytes: `NOTARY_KEY_PATH`, `NOTA
 
 The signing Mac's config directory is local only. GitHub `ks1686/genv` is the public Go genv CLI, a separate project.
 
+## Key rotation, December 17, 2026
+
+The original Sparkle private key and the Developer ID Application private key from the v1.0.2 build were lost with the old signing Mac. Neither had a backup. v1.0.3 is the first release with the replacement keys:
+
+- New `SUPublicEDKey`: `me4qwh1/MFSqDK7h1xcBSaBkZGAcqw+O1WYYuXJWsr4=`. The private key is in the signing Mac's login Keychain (account `me.peapod.umbilical`) and exported to `~/.config/genv/sparkle/umbilical.key`.
+- New Developer ID Application certificate on the same team, `7R2VPW8GH4`. The old certificate expires February 1, 2027 and is left to expire, not revoked.
+
+How v1.0.2 installs move to v1.0.3 (Sparkle 2.9.6):
+
+1. The v1.0.2 app cannot verify the new appcast signature. Sparkle records the first failure and reports a feed error. After 20 days of failures (`SUSignedFeedFailureExpirationInterval` is unset, so the default applies) it reads the feed in safe mode. Regular update items still install. Release notes, critical-update flags and informational-only items are ignored.
+2. The dmg fails the old EdDSA check. Because `SUVerifyUpdateBeforeExtraction` is true and this is a regular app update, Sparkle falls back to Apple code signing: the dmg must be Developer ID signed by team `7R2VPW8GH4`. Any certificate on that team passes.
+3. After extraction, the new app's `SUPublicEDKey` must verify the downloaded dmg, so v1.0.3 must ship the new key and be signed with it.
+
+Users who want the update sooner can download v1.0.3 by hand. Do not set `SUSignedFeedFailureExpirationInterval` to 0 in later builds: that disables this recovery path.
+
 ## Public
 
 These are not secrets:
 
-- `SUPublicEDKey` is `wMhJbYoJtpde3xrtBBL1neu9PM5giL3OnYmE7C04OFY=`. It is in `App/Info.plist`. The Mac script derives the public key from the local Sparkle private key and fails if they differ.
+- `SUPublicEDKey` is `me4qwh1/MFSqDK7h1xcBSaBkZGAcqw+O1WYYuXJWsr4=`. It is in `App/Info.plist`. The Mac script derives the public key from the local Sparkle private key and fails if they differ.
 - `POLAR_ORGANIZATION_ID` is the Polar organization UUID. It is not an access token. Set it in the environment or in `Config/Licensing.local.xcconfig` (gitignored). The script fails if it is empty or not a UUID. Pull requests and the unsigned dry run do not set it.
 - The Homebrew cask draft is `docs/homebrew/umbilical.rb`. The script uploads `umbilical.rb` on the GitHub release with the real version and SHA-256. Copy that asset into `ks1686/homebrew-tap` by hand. Do not push the tap from this repo.
 
@@ -78,7 +93,7 @@ Sparkle 2.9.6 is linked through Swift Package Manager (`exactVersion` in `projec
 
 That URL stays stable. GitHub redirects it to the `appcast.xml` asset on the latest non-draft release. The dmg URL inside each item is the versioned download URL, so an update does not follow "latest" for the archive itself. Each tag uploads an appcast that keeps older items and replaces an item with the same `sparkle:version`. Deleting the latest release removes the feed until another release carries `appcast.xml`.
 
-`SUPublicEDKey` in `App/Info.plist` is `wMhJbYoJtpde3xrtBBL1neu9PM5giL3OnYmE7C04OFY=`. `SUEnableAutomaticChecks` is true. The scheduled interval is 86400 seconds. `SUVerifyUpdateBeforeExtraction` and `SURequireSignedFeed` are true, so Sparkle checks the archive signature before extracting it and requires the appcast signature `sign_update` embeds. Automatic checks are on. `SUAutomaticallyUpdate` is left unset, so Sparkle does not install updates silently.
+`SUPublicEDKey` in `App/Info.plist` is `me4qwh1/MFSqDK7h1xcBSaBkZGAcqw+O1WYYuXJWsr4=`. `SUEnableAutomaticChecks` is true. The scheduled interval is 86400 seconds. `SUVerifyUpdateBeforeExtraction` and `SURequireSignedFeed` are true, so Sparkle checks the archive signature before extracting it and requires the appcast signature `sign_update` embeds. Automatic checks are on. `SUAutomaticallyUpdate` is left unset, so Sparkle does not install updates silently.
 
 The menu bar menu and the app menu both have Check for Updates. It calls `SPUStandardUpdaterController.checkForUpdates`.
 

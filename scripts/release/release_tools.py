@@ -24,7 +24,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 FEED_URL = "https://github.com/ks1686/umbilical/releases/latest/download/appcast.xml"
-PUBLIC_ED_KEY = "wMhJbYoJtpde3xrtBBL1neu9PM5giL3OnYmE7C04OFY="
+PUBLIC_ED_KEY = "me4qwh1/MFSqDK7h1xcBSaBkZGAcqw+O1WYYuXJWsr4="
 REPO = "ks1686/umbilical"
 SPARKLE_VERSION = "2.9.6"
 SPARKLE_SPM_SHA256 = "8d5fb41d960b43f4a68aa14126bf62b098544ec8d191cdcc73eb14e63a8e7606"
