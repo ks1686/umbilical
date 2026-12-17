@@ -9,7 +9,7 @@
 	<key>SUFeedURL</key>
 	<string>https://github.com/ks1686/umbilical/releases/latest/download/appcast.xml</string>
 	<key>SUPublicEDKey</key>
-	<string>wMhJbYoJtpde3xrtBBL1neu9PM5giL3OnYmE7C04OFY=</string>
+	<string>me4qwh1/MFSqDK7h1xcBSaBkZGAcqw+O1WYYuXJWsr4=</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUScheduledCheckInterval</key>

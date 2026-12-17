@@ -614,7 +614,7 @@ class ReleaseToolsTest(unittest.TestCase):
             "environment: release",
         ):
             self.assertNotIn(banned, release_doc)
-        self.assertIn("wMhJbYoJtpde3xrtBBL1neu9PM5giL3OnYmE7C04OFY=", release_doc)
+        self.assertIn("me4qwh1/MFSqDK7h1xcBSaBkZGAcqw+O1WYYuXJWsr4=", release_doc)
         self.assertIn("~/.config/genv", release_doc)
         self.assertIn("scripts/release/publish.sh", release_doc)
         publish = (ROOT / "scripts" / "release" / "publish.sh").read_text(encoding="utf-8")
