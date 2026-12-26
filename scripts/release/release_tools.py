@@ -26,6 +26,8 @@ from pathlib import Path
 FEED_URL = "https://github.com/ks1686/umbilical/releases/latest/download/appcast.xml"
 PUBLIC_ED_KEY = "me4qwh1/MFSqDK7h1xcBSaBkZGAcqw+O1WYYuXJWsr4="
 REPO = "ks1686/umbilical"
+# The main copy is on GitLab. GitHub is its mirror and hosts the releases.
+REMOTE_HOSTS = ("gitlab.peapod.fyi", "github.com")
 SPARKLE_VERSION = "2.9.6"
 SPARKLE_SPM_SHA256 = "8d5fb41d960b43f4a68aa14126bf62b098544ec8d191cdcc73eb14e63a8e7606"
 SPARKLE_NS = "http://www.andymatuschak.org/xml-namespaces/sparkle"
@@ -161,17 +163,16 @@ def repo_from_remote(url: str) -> str:
         text = text.split("://", 1)[1]
         if "@" in text:
             text = text.split("@", 1)[1]
-    if text.startswith("git@github.com:"):
-        name = text[len("git@github.com:") :]
-    elif text.startswith("github.com/"):
-        name = text[len("github.com/") :]
-    elif text.startswith("github.com:"):
-        name = text[len("github.com:") :]
+    text = text.removeprefix("git@")
+    for host in REMOTE_HOSTS:
+        if text.startswith((f"{host}/", f"{host}:")):
+            name = text[len(host) + 1 :]
+            break
     else:
-        fail("origin is not a github.com remote")
+        fail(f"origin is not a {' or '.join(REMOTE_HOSTS)} remote")
     parts = [part for part in name.strip("/").split("/") if part]
     if len(parts) != 2:
-        fail("origin is not a github.com remote")
+        fail("origin does not name one owner and one repository")
     return f"{parts[0]}/{parts[1]}"
 
 

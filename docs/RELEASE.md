@@ -54,7 +54,7 @@ These are not secrets:
 
 ## What the Mac script runs
 
-Run it on the signing Mac from a clean checkout of `ks1686/umbilical`. `HEAD` must be the tag, and the tag must already be on `origin`. `gh auth status` must succeed. The script uses that login. It does not read `GH_TOKEN`.
+Run it on the signing Mac from a clean checkout of `ks1686/umbilical`. `origin` may be `gitlab.peapod.fyi`, the main copy, or its GitHub mirror. `HEAD` must be the tag, and the tag must already be on `origin` and, through the mirror, on GitHub. `gh auth status` must succeed. The script uses that login. It does not read `GH_TOKEN`.
 
 ```bash
 just release v0.0.1

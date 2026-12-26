@@ -465,6 +465,8 @@ class ReleaseToolsTest(unittest.TestCase):
             "https://github.com/ks1686/umbilical",
             "ssh://git@github.com/ks1686/umbilical.git",
             "https://github.com/ks1686/umbilical.git/",
+            "https://gitlab.peapod.fyi/ks1686/umbilical.git",
+            "git@gitlab.peapod.fyi:ks1686/umbilical.git",
         ):
             release_tools.assert_repo(release_tools.repo_from_remote(url))
         token_remote = "https://x-access-token:secret-token@github.com/ks1686/umbilical.git"
@@ -476,6 +478,14 @@ class ReleaseToolsTest(unittest.TestCase):
         self.assertNotIn("secret-token", str(caught.exception))
         with self.assertRaises(SystemExit):
             release_tools.assert_repo(release_tools.repo_from_remote("git@github.com:other/umbilical.git"))
+        for url in (
+            "https://gitlab.peapod.fyi/other/umbilical.git",
+            "https://gitlab.peapod.fyi.evil.example/ks1686/umbilical.git",
+            "https://evil.example/gitlab.peapod.fyi/ks1686/umbilical.git",
+            "https://github.com.evil.example/ks1686/umbilical.git",
+        ):
+            with self.assertRaises(SystemExit):
+                release_tools.assert_repo(release_tools.repo_from_remote(url))
 
     def test_developer_id_identity_requires_one(self) -> None:
         text = '\n'.join(
