@@ -28,7 +28,7 @@ RENOVATE = ROOT / "renovate.json"
 FLOORS = {
     "mcp": (1, 30, 0),
     "opentelemetry-api": (1, 45, 2),
-    "wcmatch": (11, 2, 0),
+    "wcmatch": (13, 0, 0),
 }
 
 PIN_RE = re.compile(r"^([A-Za-z0-9_.-]+)==(\S+)")
@@ -128,7 +128,7 @@ mcp==1.30.0 \\
         raise SystemExit("self-test expected check_pins to fail on 1.45.1 and 8.5.2")
 
     safe = parse_lock(
-        "opentelemetry-api==1.45.2\nwcmatch==11.2\nmcp==1.30.0\n"
+        "opentelemetry-api==1.45.2\nwcmatch==13.0.2\nmcp==1.30.0\n"
     )
     check_pins(safe, "fixture")
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Bump wcmatch and bracex in the semgrep tooling requirements (requirements/semgrep.txt) for a security alert.
 - Bump opentelemetry-api and wcmatch in the semgrep tooling requirements (requirements/semgrep.txt) for Dependabot alerts.
 - Bump mcp and opentelemetry-api in the semgrep tooling requirements (requirements/semgrep.txt) for Dependabot alerts.
 
