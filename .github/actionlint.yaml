@@ -1,5 +1,5 @@
-# xcode-27 is a GitHub-hosted public preview runner.
-# actionlint 1.7.12 does not list that label yet.
+# GitHub-hosted runners that actionlint 1.7.12 does not list yet.
 self-hosted-runner:
   labels:
+    - ubuntu-26.04
     - xcode-27
