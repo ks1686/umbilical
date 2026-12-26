@@ -293,7 +293,7 @@ engine = [chunk for chunk in chunks if chunk.startswith("  engine:\n")]
 if len(engine) != 1:
     raise SystemExit("expected one engine job")
 job = engine[0]
-if "runs-on: ubuntu-24.04" not in job:
+if not re.search(r"(?m)^    runs-on: ubuntu-\d\d\.\d\d$", job):
     raise SystemExit("engine job is not the Linux runner")
 if "strict-restore-helper.sh" not in job:
     raise SystemExit("engine job does not run the strict helper test")
