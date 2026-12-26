@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Fail if the Semgrep lock pins a known-vulnerable version again.
 
-Also checks that .github/dependabot.yml keeps GitHub Actions updates
-enabled and ignores pip in /requirements. Dependabot cannot resolve
-the locally rebuilt semgrep wheel, so those bumps stay manual.
+Also checks that renovate.json updates GitHub Actions and nothing else.
+Renovate cannot resolve the locally rebuilt semgrep wheel in
+/requirements, so those bumps stay manual.
 
 Usage:
   python3 scripts/ci/assert-semgrep-lock.py
@@ -15,13 +15,14 @@ from __future__ import annotations
 
 import argparse
 import importlib.metadata
+import json
 import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 LOCK = ROOT / "requirements" / "semgrep.txt"
-DEPENDABOT = ROOT / ".github" / "dependabot.yml"
+RENOVATE = ROOT / "renovate.json"
 
 # Floors that close the open (and previously open) Semgrep-lock advisories.
 FLOORS = {
@@ -83,116 +84,12 @@ def check_pins(pins: dict[str, str], source: str) -> None:
         raise SystemExit(f"{source} has vulnerable pins: {'; '.join(problems)}")
 
 
-def _strip_yaml_comment(line: str) -> str:
-    in_quote = False
-    quote = ""
-    escaped = False
-    for index, char in enumerate(line):
-        if escaped:
-            escaped = False
-            continue
-        if in_quote:
-            if char == "\\":
-                escaped = True
-                continue
-            if char == quote:
-                in_quote = False
-            continue
-        if char in "'\"":
-            in_quote = True
-            quote = char
-            continue
-        if char == "#":
-            return line[:index].rstrip()
-    return line.rstrip()
-
-
-def _unquote(value: str) -> str:
-    if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
-        return value[1:-1]
-    return value
-
-
-def parse_dependabot(text: str) -> dict[str, object]:
-    version: int | None = None
-    updates: list[dict[str, object]] = []
-    current: dict[str, object] | None = None
-    in_updates = False
-    in_ignore = False
-    for raw in text.splitlines():
-        line = _strip_yaml_comment(raw)
-        if not line.strip():
-            continue
-        indent = len(line) - len(line.lstrip(" "))
-        stripped = line.strip()
-        if indent == 0 and stripped.startswith("version:"):
-            version = int(stripped.split(":", 1)[1].strip())
-            in_updates = False
-            current = None
-            in_ignore = False
-            continue
-        if indent == 0 and stripped == "updates:":
-            in_updates = True
-            current = None
-            in_ignore = False
-            continue
-        if not in_updates:
-            continue
-        if indent == 2 and stripped.startswith("- "):
-            current = {}
-            updates.append(current)
-            in_ignore = False
-            stripped = stripped[2:].strip()
-        if current is None:
-            continue
-        if indent == 4 and stripped == "ignore:":
-            current["ignore"] = []
-            in_ignore = True
-            continue
-        if in_ignore and indent == 6 and stripped.startswith("- "):
-            body = stripped[2:].strip()
-            if body.startswith("dependency-name:"):
-                name = _unquote(body.split(":", 1)[1].strip())
-                ignores = current.setdefault("ignore", [])
-                if isinstance(ignores, list):
-                    ignores.append(name)
-            continue
-        if in_ignore and indent <= 4 and not stripped.startswith("- "):
-            in_ignore = False
-        if ":" in stripped and not stripped.startswith("- "):
-            key, value = stripped.split(":", 1)
-            current[key.strip()] = _unquote(value.strip()) if value.strip() else current.get(key.strip())
-    if version is None:
-        raise SystemExit("dependabot.yml is missing version")
-    return {"version": version, "updates": updates}
-
-
-def check_dependabot(text: str, source: str) -> None:
-    parsed = parse_dependabot(text)
-    if parsed["version"] != 2:
-        raise SystemExit(f"{source} must set version: 2")
-    updates = parsed["updates"]
-    if not isinstance(updates, list):
-        raise SystemExit(f"{source} has no updates list")
-    actions = None
-    pip = None
-    for update in updates:
-        if not isinstance(update, dict):
-            continue
-        ecosystem = update.get("package-ecosystem")
-        if ecosystem == "github-actions":
-            actions = update
-        elif ecosystem == "pip":
-            pip = update
-    if actions is None or actions.get("directory") != "/":
-        raise SystemExit(f"{source} must configure github-actions at /")
-    if pip is None or pip.get("directory") != "/requirements":
-        raise SystemExit(f"{source} must configure pip at /requirements")
-    ignores = pip.get("ignore")
-    if not isinstance(ignores, list) or "*" not in ignores:
-        raise SystemExit(f"{source} must ignore all pip packages in /requirements")
-    if str(pip.get("open-pull-requests-limit")) != "0":
-        raise SystemExit(f"{source} must set open-pull-requests-limit: 0 for pip")
+def check_renovate(text: str, source: str) -> None:
+    config = json.loads(text)
+    if config.get("enabledManagers") != ["github-actions"]:
+        raise SystemExit(f"{source} must enable the github-actions manager and no other")
+    if config.get("enabled") is False:
+        raise SystemExit(f"{source} must not turn Renovate off")
 
 
 def check_installed() -> None:
@@ -235,63 +132,17 @@ mcp==1.30.0 \\
     )
     check_pins(safe, "fixture")
 
-    good = """
-version: 2
-updates:
-  - package-ecosystem: "github-actions"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-    cooldown:
-      default-days: 7
-  - package-ecosystem: "pip"
-    directory: "/requirements"
-    schedule:
-      interval: "weekly"
-    cooldown:
-      default-days: 7
-    open-pull-requests-limit: 0
-    ignore:
-      - dependency-name: "*"
-"""
-    check_dependabot(good, "fixture")
-
-    try:
-        check_dependabot(
-            """
-version: 2
-updates:
-  - package-ecosystem: "github-actions"
-    directory: "/"
-""",
-            "fixture",
-        )
-    except SystemExit as exc:
-        if "pip at /requirements" not in str(exc):
-            raise SystemExit(f"self-test missed missing pip config: {exc}") from exc
-    else:
-        raise SystemExit("self-test expected dependabot check to fail without pip")
-
-    try:
-        check_dependabot(
-            """
-version: 2
-updates:
-  - package-ecosystem: "github-actions"
-    directory: "/"
-  - package-ecosystem: "pip"
-    directory: "/requirements"
-    open-pull-requests-limit: 0
-    ignore:
-      - dependency-name: "semgrep"
-""",
-            "fixture",
-        )
-    except SystemExit as exc:
-        if "ignore all pip packages" not in str(exc):
-            raise SystemExit(f"self-test missed narrow ignore: {exc}") from exc
-    else:
-        raise SystemExit("self-test expected dependabot check to require ignore *")
+    check_renovate('{"enabledManagers": ["github-actions"]}', "fixture")
+    for bad in (
+        "{}",
+        '{"enabledManagers": ["github-actions", "pip_requirements"]}',
+        '{"enabledManagers": ["github-actions"], "enabled": false}',
+    ):
+        try:
+            check_renovate(bad, "fixture")
+        except SystemExit:
+            continue
+        raise SystemExit(f"self-test expected the Renovate check to fail on {bad}")
 
     print("assert-semgrep-lock self-test passed")
 
@@ -307,10 +158,10 @@ def main() -> None:
             return
     if not LOCK.is_file():
         raise SystemExit(f"missing lock file {LOCK}")
-    if not DEPENDABOT.is_file():
-        raise SystemExit(f"missing {DEPENDABOT}")
+    if not RENOVATE.is_file():
+        raise SystemExit(f"missing {RENOVATE}")
     check_pins(parse_lock(LOCK.read_text()), str(LOCK.relative_to(ROOT)))
-    check_dependabot(DEPENDABOT.read_text(), str(DEPENDABOT.relative_to(ROOT)))
+    check_renovate(RENOVATE.read_text(), str(RENOVATE.relative_to(ROOT)))
     if args.installed:
         check_installed()
     print("assert-semgrep-lock: ok")

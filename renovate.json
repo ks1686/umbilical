@@ -1,0 +1,8 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "GitHub Actions only. requirements/semgrep.txt pins a locally rebuilt wheel (semgrep==1.181.0+umbilical.2) that no updater can resolve from PyPI, so those bumps are done by hand.",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "enabledManagers": ["github-actions"],
+  "minimumReleaseAge": "7 days",
+  "fetchChangeLogs": "off"
+}
