@@ -198,10 +198,10 @@ jobs:
       - name: Install Swift
         run: |
           set -euo pipefail
-          url="https://download.swift.org/swift-6.4.1-release/ubuntu2404/swift-6.4.1-RELEASE/swift-6.4.1-RELEASE-ubuntu24.04.tar.gz"
+          url="https://download.swift.org/swift-6.4.1-release/ubuntu2604/swift-6.4.1-RELEASE/swift-6.4.1-RELEASE-ubuntu26.04.tar.gz"
           curl --fail --silent --show-error --location --retry 3 \
             --output /tmp/swift.tar.gz "$url"
-          echo "7d246c7114077ad01dba4ad897628446ada4c489d6c7dbcf39ae3f25cbe17e8b  /tmp/swift.tar.gz" \
+          echo "a0c60246b2582d2cf7a5fee98e276dc363a948b34246ec8ef055f002a04c32ab  /tmp/swift.tar.gz" \
             | sha256sum -c -
           sudo mkdir -p /opt/swift
           sudo tar -xzf /tmp/swift.tar.gz -C /opt/swift --strip-components=1
