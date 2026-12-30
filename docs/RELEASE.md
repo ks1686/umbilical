@@ -29,6 +29,26 @@ These overrides are a path or an id, not the key bytes: `NOTARY_KEY_PATH`, `NOTA
 
 The signing Mac's config directory is local only. GitHub `ks1686/genv` is the public Go genv CLI, a separate project.
 
+## The release key
+
+One SSH key, "pea pod", signs the tags and pushes the Homebrew tap, from whichever machine makes the release. Its fingerprint is `SHA256:78K5dvVmhPBb34YnPipfV3UjYeoDJzWWQIF+vDkcqXk`. It is separate from the Developer ID certificate and the Sparkle key: it does not sign the app. The private half is never a file or a CI secret: an SSH agent holds it, and `RELEASE_AGENT` is the socket of that agent. The maintainer's `peapod-key` command finds the agent and tests a real signature.
+
+```bash
+peapod-key check                          # stop here if this fails
+peapod-key tag vX.Y.Z -m "umbilical X.Y.Z"
+git push origin main vX.Y.Z
+# when the tag has reached GitHub through the mirror:
+just release vX.Y.Z
+```
+
+Then copy `umbilical.rb` from the GitHub release to `Casks/` of a clone of `git@github.com:ks1686/homebrew-tap.git`, commit it, and push with the same key:
+
+```bash
+peapod-key run sh -c 'GIT_SSH_COMMAND="ssh -F /dev/null -o BatchMode=yes -o IdentityAgent=$RELEASE_AGENT -o IdentityFile=$HOME/.ssh/peapod_release.pub -o IdentitiesOnly=yes" git push'
+```
+
+Without that command, set `RELEASE_AGENT` by hand, and sign with `SSH_AUTH_SOCK="$RELEASE_AGENT"`, `gpg.format=ssh`, `user.signingkey=~/.ssh/peapod_release.pub` and `Pea Pod <k.smires101@peapod.fyi>`; GitLab shows only that address as verified. Tags up to `v1.0.3` are older than this key and stay as they are.
+
 ## Key rotation, December 17, 2026
 
 The original Sparkle private key and the Developer ID Application private key from the v1.0.2 build were lost with the old signing Mac. Neither had a backup. v1.0.3 is the first release with the replacement keys:
@@ -50,11 +70,11 @@ These are not secrets:
 
 - `SUPublicEDKey` is `me4qwh1/MFSqDK7h1xcBSaBkZGAcqw+O1WYYuXJWsr4=`. It is in `App/Info.plist`. The Mac script derives the public key from the local Sparkle private key and fails if they differ.
 - `POLAR_ORGANIZATION_ID` is the Polar organization UUID. It is not an access token. Set it in the environment or in `Config/Licensing.local.xcconfig` (gitignored). The script fails if it is empty or not a UUID. Pull requests and the unsigned dry run do not set it.
-- The Homebrew cask draft is `docs/homebrew/umbilical.rb`. The script uploads `umbilical.rb` on the GitHub release with the real version and SHA-256. Copy that asset into `ks1686/homebrew-tap` by hand. Do not push the tap from this repo.
+- The Homebrew cask draft is `docs/homebrew/umbilical.rb`. The script uploads `umbilical.rb` on the GitHub release with the real version and SHA-256. Copy that asset into `ks1686/homebrew-tap` by hand with [the release key](#the-release-key). The script does not push the tap.
 
 ## What the Mac script runs
 
-Run it on the signing Mac from a clean checkout of `ks1686/umbilical`. `origin` may be `gitlab.peapod.fyi`, the main copy, or its GitHub mirror. `HEAD` must be the tag, and the tag must already be on `origin` and, through the mirror, on GitHub. `gh auth status` must succeed. The script uses that login. It does not read `GH_TOKEN`.
+Run it on the signing Mac from a clean checkout of `ks1686/umbilical`. `origin` may be `gitlab.peapod.fyi`, the main copy, or its GitHub mirror. `HEAD` must be the tag, signed with [the release key](#the-release-key), and the tag must already be on `origin` and, through the mirror, on GitHub. `gh auth status` must succeed. The script uses that login. It does not read `GH_TOKEN`.
 
 ```bash
 just release v0.0.1
